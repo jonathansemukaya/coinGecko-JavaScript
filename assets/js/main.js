@@ -1,4 +1,4 @@
-
+import { formatPriceChangePercentage, formatLargeNumbers } from "./utils/formatters.js";
 
 async function fetchCoinsInformation() {
   // Fetch data from coingecko API
@@ -36,15 +36,15 @@ async function loadDefaultPage() {
           <div class="coin-stats">
             <div class="stat">
               <div class="stat-label">24h Change</div>
-              <div class="stat-value positive">+${coin.price_change_percentage_24h}%</div>
+              <div class="stat-value positive">${formatPriceChangePercentage(coin.price_change_percentage_24h)}%</div>
             </div>
             <div class="stat">
               <div class="stat-label">Volume</div>
-              <div class="stat-value">$28.5B</div>
+              <div class="stat-value">$${formatLargeNumbers(coin.total_volume)}</div>
             </div>
             <div class="stat">
               <div class="stat-label">Market Cap</div>
-              <div class="stat-value">$885B</div>
+              <div class="stat-value">$${formatLargeNumbers(coin.market_cap)}</div>
             </div>
           </div>
         </div>
