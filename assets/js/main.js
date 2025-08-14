@@ -1,5 +1,9 @@
 import { formatPriceChangePercentage, formatLargeNumbers } from "./utils/formatters.js";
 
+let coinData = [];
+let maxCoinsDisplayed = 4;
+
+
 async function fetchCoinsInformation() {
   // Fetch data from coingecko API
   const response = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd');
@@ -13,16 +17,13 @@ async function fetchCoinsInformation() {
 
 // Generate HTML for only the first 4 coins in the list, then allow search for desired coins to be displayed
 
-async function loadDefaultPage() {
-  const coinData = await fetchCoinsInformation();
-  let maxCoinsDisplayed = 4;
-
-  // Price change needs formatting and calculation for positive/negative. Will use + for now for all. Some other stats such as market cap and volume also need formatting
-
+function renderCoins(filteredCoinData) {
   let defaultHTML = '';
 
-  // Slice method to only display first 4 coins onto the page
-  coinData.slice(0, maxCoinsDisplayed).forEach((coin, index) => {
+  filteredCoinData.slice(0, maxCoinsDisplayed).forEach(coin => {
+    const priceChange24H = coin.price_change_percentage_24h;
+    const sign = priceChange24H > 0 ? "positive" : "negative";
+
     defaultHTML += `
         <div class="coin-card">
           <div class="coin-header">
@@ -36,7 +37,7 @@ async function loadDefaultPage() {
           <div class="coin-stats">
             <div class="stat">
               <div class="stat-label">24h Change</div>
-              <div class="stat-value positive">${formatPriceChangePercentage(coin.price_change_percentage_24h)}%</div>
+              <div class="stat-value ${sign}">${formatPriceChangePercentage(priceChange24H)}%</div>
             </div>
             <div class="stat">
               <div class="stat-label">Volume</div>
@@ -51,10 +52,91 @@ async function loadDefaultPage() {
       `;
   });
 
+  document.querySelector('.js-coins-grid').innerHTML = defaultHTML;
+}
 
-  document.querySelector('.js-coins-grid')
-    .innerHTML = defaultHTML;
+function filterAndDisplayCoins(searchTerm = '') {
+  let filteredCoinData = coinData;
 
+  if (searchTerm.trim()) {
+    filteredCoinData = coinData.filter(coin => {
+      return coin.name.toLowerCase().includes(searchTerm.toLowerCase()) || coin.symbol.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+  }
+
+  renderCoins(filteredCoinData);
 };
 
-loadDefaultPage();
+
+
+async function loadPage() {
+
+  try {
+    coinData = await fetchCoinsInformation();
+
+    // Check for initial search parameter in URL
+    const url = new URL(window.location.href);
+    const initialSearch = url.searchParams.get('search');
+
+    if (initialSearch) {
+      document.querySelector('.js-search-bar').value = initialSearch;
+      filterAndDisplayCoins(initialSearch);
+    } else {
+      filterAndDisplayCoins(); // Displays all coins initially
+    }
+
+    // Setup search listeners
+    setupSearchListeners();
+
+  } catch (error) {
+    console.error('Error loading coin data:', error);
+  }
+}
+
+
+
+function setupSearchListeners() {
+  const searchBar = document.querySelector('.js-search-bar');
+
+  // Real-time search as user types (with debounce)
+  let searchTimeout;
+  searchBar.addEventListener('input', event => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+      const searchTerm = event.target.value;
+      filterAndDisplayCoins(searchTerm);
+
+      // Optional: Update URL without page reload
+      updateURL(searchTerm);
+    }, 300);
+  });
+
+  // Enter key search (immediate)
+  searchBar.addEventListener('keyup', event => {
+    if (event.key === 'Enter') {
+      const searchTerm = event.target.value;
+      filterAndDisplayCoins(searchTerm);
+      updateURL(searchTerm);
+    };
+  });
+};
+
+function updateURL(searchTerm) {
+  const url = new URL(window.location.href);
+  if (searchTerm.trim()) {
+    url.searchParams.get('search', searchTerm);
+  } else {
+    url.searchParams.delete('search');
+  }
+  window.history.replaceState({}, '', url.toString());
+
+}
+
+
+
+loadPage();
+
+
+
+
+
