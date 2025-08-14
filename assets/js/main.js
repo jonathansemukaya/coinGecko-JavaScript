@@ -1,25 +1,16 @@
 import { formatPriceChangePercentage, formatLargeNumbers } from "./utils/formatters.js";
+import { fetchCoinsInformation } from './api/coingecko.js';
+import { setupSearchListeners, updateURL } from "./components/search.js";
 
 let coinData = [];
 let maxCoinsDisplayed = 4;
 
 
-async function fetchCoinsInformation() {
-  // Fetch data from coingecko API
-  const response = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd');
-
-
-  // Await response then log data in the console
-  const coinsInfo = await response.json();
-  console.log(coinsInfo);
-  return coinsInfo;
-}
-
-// Generate HTML for only the first 4 coins in the list, then allow search for desired coins to be displayed
 
 function renderCoins(filteredCoinData) {
   let defaultHTML = '';
 
+  // Generate HTML for only the first 4 coins in the list, then allow search for desired coins to be displayed
   filteredCoinData.slice(0, maxCoinsDisplayed).forEach(coin => {
     const priceChange24H = coin.price_change_percentage_24h;
     const sign = priceChange24H > 0 ? "positive" : "negative";
@@ -55,7 +46,7 @@ function renderCoins(filteredCoinData) {
   document.querySelector('.js-coins-grid').innerHTML = defaultHTML;
 }
 
-function filterAndDisplayCoins(searchTerm = '') {
+export function filterAndDisplayCoins(searchTerm = '') {
   let filteredCoinData = coinData;
 
   if (searchTerm.trim()) {
@@ -70,7 +61,6 @@ function filterAndDisplayCoins(searchTerm = '') {
 
 
 async function loadPage() {
-
   try {
     coinData = await fetchCoinsInformation();
 
@@ -92,47 +82,6 @@ async function loadPage() {
     console.error('Error loading coin data:', error);
   }
 }
-
-
-
-function setupSearchListeners() {
-  const searchBar = document.querySelector('.js-search-bar');
-
-  // Real-time search as user types (with debounce)
-  let searchTimeout;
-  searchBar.addEventListener('input', event => {
-    clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => {
-      const searchTerm = event.target.value;
-      filterAndDisplayCoins(searchTerm);
-
-      // Optional: Update URL without page reload
-      updateURL(searchTerm);
-    }, 300);
-  });
-
-  // Enter key search (immediate)
-  searchBar.addEventListener('keyup', event => {
-    if (event.key === 'Enter') {
-      const searchTerm = event.target.value;
-      filterAndDisplayCoins(searchTerm);
-      updateURL(searchTerm);
-    };
-  });
-};
-
-function updateURL(searchTerm) {
-  const url = new URL(window.location.href);
-  if (searchTerm.trim()) {
-    url.searchParams.get('search', searchTerm);
-  } else {
-    url.searchParams.delete('search');
-  }
-  window.history.replaceState({}, '', url.toString());
-
-}
-
-
 
 loadPage();
 
